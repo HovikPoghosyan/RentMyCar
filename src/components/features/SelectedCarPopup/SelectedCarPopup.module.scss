@@ -41,6 +41,10 @@
    background-color: #bcbcbd;
 }
 
+
+
+
+
 .description {
    display: flex;
    flex-direction: column;
@@ -185,3 +189,14 @@
 
 
 
+@media (max-width: 768px) {
+   .modal {
+      flex-direction: column;
+   }
+   .gallery {
+      width: 100%;
+   }
+   .description {
+      width: 100%;
+   }
+}
