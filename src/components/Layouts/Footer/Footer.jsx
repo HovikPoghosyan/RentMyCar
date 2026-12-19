@@ -8,7 +8,7 @@ function Footer() {
       <footer className = { styles.footer }>
          <div className = { `container ${ styles.container }` }>
             <section className = { styles.footerLeft }>
-               <p>&#xA9; 2025 RentMyCar</p>
+               <p>&#xA9; 2026 RentMyCar</p>
             </section>
             <section className = { styles.footerRight }></section>
          </div>

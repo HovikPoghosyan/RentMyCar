@@ -1,0 +1,2 @@
+"use strict";(self.webpackChunkrentmycar=self.webpackChunkrentmycar||[]).push([[521],{2059:(n,a,s)=>{s.r(a),s.d(a,{default:()=>d});s(5043);var e=s(3003),r=s(8139),c=s.n(r),t=s(1691),i=s(4798);const o={container:"MyCars_container__yeCY9"};var l=s(579);const d=function(){const n=(0,e.d4)((n=>n.list.ownCars));return(0,l.jsx)("main",{className:o.main,children:(0,l.jsxs)("div",{className:c()("container",o.container),children:[(0,l.jsx)(t.A,{}),(0,l.jsx)(i.A,{data:n,isPrivate:!0})]})})}}}]);
+//# sourceMappingURL=521.2cc1c77f.chunk.js.map

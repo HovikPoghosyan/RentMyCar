@@ -1,8 +1,6 @@
 import axios from "axios";
 
-import { setAllCars, setOwnCars, setLoading } from "store/modules/listReducer";
-
-const API_BASE = 'https://retmycar-production.up.railway.app/api';
+const API_BASE = process.env.REACT_APP_API_BASE;
 const URLS = {
    login: `${API_BASE}/auth/login`,
    register: `${API_BASE}/auth/register`,

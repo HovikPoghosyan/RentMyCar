@@ -8,21 +8,25 @@ const getPosts = createAsyncThunk(
       const data = await fetchPosts( user );
 
       if ( data.isFailed ) return rejectWithValue();
+      const carsList = data.map( car => {
+         if ( car.id <= 57 ) return;
+         return {
+            id: car.id,
+            model: car.model,
+            seats: car.seats,
+            price: car.price,
+            location: car.city,
+            images: car.images,
+            fuel: car.fuel,
+            gear: car.transmission,
+            description: 'gtnvum e lav vijakum voch mi xndir chuni',
+            isFavorite: car.is_favorite,
+            user: car.user,
+            createdAt: car.created_at,
+         }
+      }).filter( car => car !== undefined);
 
-      const carsList = data.map( car => ({
-         id: car.id,
-         model: car.model,
-         seats: car.seats,
-         price: car.price,
-         location: car.city,
-         images: car.images,
-         fuel: car.fuel,
-         gear: car.transmission,
-         description: 'gtnvum e lav vijakum voch mi xndir chuni',
-         isFavorite: car.is_favorite,
-         user: car.user,
-         createdAt: car.created_at,
-      }));
+      console.log(carsList)
 
       return {
          allCars: carsList,
