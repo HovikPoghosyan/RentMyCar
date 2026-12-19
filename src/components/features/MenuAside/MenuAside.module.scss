@@ -1,18 +1,26 @@
+.menuAsideContainer {
+   flex: 0 0 75px;
+   width: 75px;
+   position: relative;
+   z-index: 998;
+}
+
 .menuAside {
    display: flex;
    flex-direction: column;
    position: sticky;
-   transition: all 0.3s;
-   z-index: 998;
+   transition: width 0.3s;
    top: 47px;
    padding: 25px 10px;
-   height: calc( 100vh - 62px );
+   height: calc(100vh - 62px);
+   height: calc(100dvh - 62px);
    box-shadow: 15px 0px 10px -15px #999;
+   background-color: #fff;
    overflow: hidden;
    width: 75px;
 
-   &IsHovered {
-      width: 350px !important;
+   &IsExpanded {
+      width: min(350px, calc(100vw - 20px));
       overflow-y: auto;
    }
 
@@ -22,5 +30,48 @@
 
    &::-webkit-scrollbar-track {
       background-color: #fff;
+   }
+}
+
+.menuToggle {
+   display: flex;
+   flex: 0 0 auto;
+   align-items: center;
+   gap: 12px;
+   min-height: 44px;
+   width: 100%;
+   margin-bottom: 10px;
+   padding: 10px;
+   border-radius: 10px;
+   background-color: #eee;
+   color: #2c3e50;
+   font: inherit;
+   font-size: 18px;
+   text-align: left;
+
+   svg {
+      flex: 0 0 30px;
+   }
+
+   &:focus-visible {
+      outline: 3px solid #2c3e50;
+      outline-offset: -3px;
+   }
+
+   &:disabled {
+      cursor: default;
+      opacity: 0.5;
+   }
+}
+
+.menuContents {
+   display: flex;
+   flex: 0 0 auto;
+   flex-direction: column;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .menuAside {
+      transition: none;
    }
 }

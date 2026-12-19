@@ -1,6 +1,8 @@
 import React, { 
-   useEffect, 
-   useState 
+   useEffect,
+   useId,
+   useRef,
+   useState
 } from 'react';
 import { 
    useDispatch, 
@@ -11,7 +13,8 @@ import {
    faGasPump,
    faCircleUser,
    faMapLocationDot,
-   faSuitcaseRolling,
+   faBars,
+   faXmark,
    faHandHoldingDollar,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -34,12 +37,37 @@ import styles from './MenuAside.module.scss';
 function MenuAside() {
    const dispatch = useDispatch();
    const [ isHovered, setIsHovered ] = useState( false );
+   const [ isPinnedOpen, setIsPinnedOpen ] = useState( false );
+   const toggleRef = useRef( null );
+   const menuId = useId();
    const countries = useSelector( store => store.menu.countries );
    const carModels = useSelector( store => store.menu.models );
    const selectedCar = useSelector( store => store.list.selectedCar );
    const isAddCarPopupOpen = useSelector( state => state.list.isAddCarPopupOpen );
    const editingCar = useSelector( store => store.list.editingCar );
-   
+   const isBlocked = Boolean( isAddCarPopupOpen || editingCar || selectedCar );
+   const isExpanded = !isBlocked && ( isHovered || isPinnedOpen );
+
+   const toggleMenu = () => {
+      setIsPinnedOpen( !isExpanded );
+      setIsHovered( false );
+   };
+
+   const handleMouseEnter = () => {
+      if ( !isBlocked && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 769px)').matches ) {
+         setIsHovered( true );
+      }
+   };
+
+   const handleKeyDown = ( event ) => {
+      if ( event.key === 'Escape' && isExpanded ) {
+         event.stopPropagation();
+         setIsPinnedOpen( false );
+         setIsHovered( false );
+         toggleRef.current?.focus();
+      }
+   };
+
    useEffect( () => { 
       if ( !carModels.length ) dispatch( getModels() );
       if ( !countries.length ) dispatch( getCountries() );
@@ -65,18 +93,35 @@ function MenuAside() {
    }
    
    return ( 
-      <aside 
-         className = { classNames( styles.menuAside, {[ styles.menuAsideIsHovered ]: isHovered }) }
-         onMouseEnter = { () => ( isAddCarPopupOpen || editingCar || selectedCar ) ? null : setIsHovered( true ) }
-         onMouseLeave = { () => ( isAddCarPopupOpen || editingCar || selectedCar ) ? null : setIsHovered( false ) }
+      <div className = { styles.menuAsideContainer }>
+      <aside
+         aria-label = "Vehicle filters and account"
+         className = { classNames( styles.menuAside, {[ styles.menuAsideIsExpanded ]: isExpanded }) }
+         onMouseEnter = { handleMouseEnter }
+         onMouseLeave = { () => setIsHovered( false ) }
+         onKeyDown = { handleKeyDown }
       >
-         <MenuRowHOC title = "Account" icon = { <FontAwesomeIcon icon = { faCircleUser }/> } isOpen = { isHovered }
+         <button
+            ref = { toggleRef }
+            type = "button"
+            className = { styles.menuToggle }
+            aria-label = { isExpanded ? 'Close menu' : 'Open menu' }
+            aria-expanded = { isExpanded }
+            aria-controls = { menuId }
+            disabled = { isBlocked }
+            onClick = { toggleMenu }
+         >
+            <FontAwesomeIcon icon = { isExpanded ? faXmark : faBars } aria-hidden = "true" />
+            { isExpanded && <span>Close menu</span> }
+         </button>
+         <div id = { menuId } className = { styles.menuContents }>
+         <MenuRowHOC title = "Account" icon = { <FontAwesomeIcon icon = { faCircleUser }/> } isOpen = { isExpanded }
             itemsList = {[{ name: 'Sign Out', functionality: () => { dispatch( signOut() ); localStorage.removeItem('user'); sessionStorage.removeItem('user') } }]}
          />
-         <MenuRowHOC returnData = { getData } title = "Models" type = "check" icon = { <FontAwesomeIcon icon = { faCarRear }/> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Models" type = "check" icon = { <FontAwesomeIcon icon = { faCarRear }/> } isOpen = { isExpanded }
             itemsList = { carModels.map( car => { return { type: 'list', title: car.brand, list: car.models, listType: 'check' }}) }
          />
-         <MenuRowHOC returnData = { getData } title = "Fuel" type = "check" icon = { <FontAwesomeIcon icon = { faGasPump }/> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Fuel" type = "check" icon = { <FontAwesomeIcon icon = { faGasPump }/> } isOpen = { isExpanded }
             itemsList = {[
                { name: "Dizel", type: "check",  functionality: () => {} }, 
                { name: "Petrol", type: "check",  functionality: () => {} }, 
@@ -84,27 +129,29 @@ function MenuAside() {
                { name: "LPG", type: "check",  functionality: () => {} }
             ]}
          />
-         <MenuRowHOC returnData = { getData } title = "Gears" type = "check" icon = { <TransmissionSVG /> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Gears" type = "check" icon = { <TransmissionSVG /> } isOpen = { isExpanded }
             itemsList = {[
                { name: "Manual", type: "check",  functionality: () => {} }, 
                { name: "Automatic", type: "check",  functionality: () => {} }, 
             ]}
          />
-         <MenuRowHOC returnData = { getData } title = "Seats" type = "check" icon = { <PassengerSVG /> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Seats" type = "check" icon = { <PassengerSVG /> } isOpen = { isExpanded }
             itemsList = {[
                { type: 'list', title: 'Min', list: Array.from({ length: 22 }, ( _, i ) => ({ name: i + 1 + ' Person' })), listType: 'select' },
                { type: 'list', title: 'Max', list: Array.from({ length: 22 }, ( _, i ) => ({ name: i + 1 + ' Person' })), listType: 'select' }
             ]}
          />
-         <MenuRowHOC returnData = { getData } title = "Price" type = "check" icon = { <FontAwesomeIcon icon = { faHandHoldingDollar }/> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Price" type = "check" icon = { <FontAwesomeIcon icon = { faHandHoldingDollar }/> } isOpen = { isExpanded }
             itemsList = {[
                { type: 'list', title: 'Min', list: Array.from({ length: 20 }, ( _, i ) => ({ name: (( i + 1 ) * 10 ) + '$' }) ), listType: 'select' },
                { type: 'list', title: 'Max', list: Array.from({ length: 20 }, ( _, i ) => ({ name: (( i + 1 ) * 10 ) + '$' }) ), listType: 'select' }]}
          />
-         <MenuRowHOC returnData = { getData } title = "Locations" type = "check" icon = { <FontAwesomeIcon icon = { faMapLocationDot }/> } isOpen = { isHovered }
+         <MenuRowHOC returnData = { getData } title = "Locations" type = "check" icon = { <FontAwesomeIcon icon = { faMapLocationDot }/> } isOpen = { isExpanded }
             itemsList = { countries.map( location => { return { type: 'list', title: location.county, list: location.cities, listType: 'check' }}) }
          />
+         </div>
       </aside>
+      </div>
    )
 }
 
