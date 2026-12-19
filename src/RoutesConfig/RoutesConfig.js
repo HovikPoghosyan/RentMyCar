@@ -12,6 +12,8 @@ const NotFound = lazy(() => import('Pages/NotFound/NotFound'));
 
 
 function routesConfig() {
+   const basename = new URL(process.env.PUBLIC_URL || '/', window.location.origin).pathname.replace(/\/$/, '') || '/';
+
    return createBrowserRouter([
       {
          path: '/',
@@ -43,7 +45,7 @@ function routesConfig() {
             },
          ],
       },
-   ]);
+   ], { basename });
 }
 
 export default routesConfig;
