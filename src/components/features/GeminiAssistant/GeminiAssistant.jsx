@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowUp, faComments, faPaperPlane, faSpinner, faXmark } from '@fortawesome/free-solid-svg-icons';
 
@@ -29,9 +30,9 @@ const renderMessage = ( text, onCarLinkClick ) => {
    while (( match = markdownLink.exec( text ) ) !== null ) {
       if ( match.index > lastIndex ) parts.push( text.slice( lastIndex, match.index ) );
       parts.push(
-         <a key = { `${ match[ 2 ] }-${ match.index }` } href = { `/carslist?car=${ encodeURIComponent( match[ 2 ] ) }` } onClick = { onCarLinkClick }>
+         <Link key = { `${ match[ 2 ] }-${ match.index }` } to = { `/carslist?car=${ encodeURIComponent( match[ 2 ] ) }` } onClick = { onCarLinkClick }>
             { match[ 1 ] }
-         </a>
+         </Link>
       );
       lastIndex = markdownLink.lastIndex;
    }
@@ -60,11 +61,43 @@ function GeminiAssistant() {
    const [ messages, setMessages ] = useState( () => [
       createMessage( 'assistant', 'Hi! I can help you find a car that fits your trip or answer RentMyCar questions.' ),
    ] );
-   const endRef = useRef( null );
+   const messagesRef = useRef( null );
+   const inputRef = useRef( null );
+   const launcherRef = useRef( null );
+   const panelId = useId();
+   const titleId = useId();
+   const [ viewportSize, setViewportSize ] = useState( null );
 
    useEffect( () => {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const messageList = messagesRef.current;
+      if ( messageList ) messageList.scrollTop = messageList.scrollHeight;
    }, [ messages, isOpen, isLoading ] );
+
+   useEffect( () => {
+      if ( isOpen ) inputRef.current?.focus();
+   }, [ isOpen ] );
+
+   useEffect( () => {
+      const viewport = window.visualViewport;
+      if ( !isOpen || !viewport ) return;
+
+      const updateViewport = () => setViewportSize({
+         height: viewport.height,
+         bottomOffset: Math.max( 0, window.innerHeight - viewport.height - viewport.offsetTop ),
+      });
+      updateViewport();
+      viewport.addEventListener( 'resize', updateViewport );
+      viewport.addEventListener( 'scroll', updateViewport );
+      return () => {
+         viewport.removeEventListener( 'resize', updateViewport );
+         viewport.removeEventListener( 'scroll', updateViewport );
+      };
+   }, [ isOpen ] );
+
+   const closeAssistant = () => {
+      setIsOpen( false );
+      launcherRef.current?.focus();
+   };
 
    const sendMessage = async ( value ) => {
       const question = value.trim();
@@ -95,37 +128,50 @@ function GeminiAssistant() {
    };
 
    return (
-      <aside className = { styles.assistant } aria-label = "RentMyCar AI assistant">
+      <aside
+         className = { styles.assistant }
+         aria-label = "RentMyCar AI assistant"
+         data-compact = { isOpen && viewportSize ? viewportSize.height <= 500 : undefined }
+         style = { isOpen && viewportSize ? {
+            '--assistant-viewport-height': `${ viewportSize.height }px`,
+            '--assistant-keyboard-offset': `${ viewportSize.bottomOffset }px`,
+         } : undefined }
+         onKeyDown = { event => {
+            if ( event.key === 'Escape' && isOpen ) {
+               event.stopPropagation();
+               closeAssistant();
+            }
+         } }
+      >
          { isOpen && (
-            <section className = { styles.panel } aria-live = "polite">
+            <section id = { panelId } className = { styles.panel } aria-labelledby = { titleId }>
                <header className = { styles.header }>
                   <div>
                      <span>RENTMYCAR AI ASSISTANT</span>
-                     <h2>Find your right car</h2>
+                     <h2 id = { titleId }>Find your right car</h2>
                   </div>
-                  <button type = "button" onClick = { () => setIsOpen( false ) } aria-label = "Close AI assistant"><FontAwesomeIcon icon = { faXmark } /></button>
+                  <button type = "button" onClick = { closeAssistant } aria-label = "Close AI assistant"><FontAwesomeIcon icon = { faXmark } /></button>
                </header>
-               <div className = { styles.messages }>
+               <div ref = { messagesRef } className = { styles.messages } role = "log" aria-label = "Assistant conversation" aria-live = "polite">
                   { messages.map( message => (
                      <p key = { message.id } className = { message.role === 'user' ? styles.user : styles.bot }>
                         { renderMessage( message.text, () => setIsOpen( false ) ) }
                      </p>
                   )) }
                   { isLoading && <p className = { styles.bot }><FontAwesomeIcon icon = { faSpinner } spin /> Finding the best match…</p> }
-                  <span ref = { endRef } />
                </div>
                <div className = { styles.suggestions }>
-                  { SUGGESTIONS.map( suggestion => <button key = { suggestion } type = "button" onClick = { () => sendMessage( suggestion ) }>{ suggestion }</button> ) }
+                  { SUGGESTIONS.map( suggestion => <button key = { suggestion } type = "button" disabled = { isLoading } onClick = { () => sendMessage( suggestion ) }>{ suggestion }</button> ) }
                </div>
                <form className = { styles.form } onSubmit = { event => { event.preventDefault(); sendMessage( input ); } }>
                   <label className = "srOnly" htmlFor = "gemini-question">Ask the car assistant</label>
-                  <input id = "gemini-question" value = { input } onChange = { event => setInput( event.target.value ) } placeholder = "Describe your trip…" disabled = { isLoading } />
-                  <button type = "submit" disabled = { isLoading } aria-label = "Send question"><FontAwesomeIcon icon = { faPaperPlane } /></button>
+                  <input ref = { inputRef } id = "gemini-question" value = { input } onChange = { event => setInput( event.target.value ) } placeholder = "Describe your trip…" disabled = { isLoading } />
+                  <button type = "submit" disabled = { isLoading || !input.trim() } aria-label = "Send question"><FontAwesomeIcon icon = { faPaperPlane } /></button>
                </form>
                <p className = { styles.note }>AI suggestions are based on current listings. Confirm availability on the car listing.</p>
             </section>
          ) }
-         <button className = { styles.launcher } type = "button" onClick = { () => setIsOpen( value => !value ) } aria-expanded = { isOpen }>
+         <button ref = { launcherRef } className = { styles.launcher } type = "button" onClick = { () => isOpen ? closeAssistant() : setIsOpen( true ) } aria-expanded = { isOpen } aria-controls = { isOpen ? panelId : undefined }>
             <FontAwesomeIcon icon = { isOpen ? faArrowUp : faComments } />
             <span>{ isOpen ? 'Minimize AI' : 'Find a car' }</span>
          </button>

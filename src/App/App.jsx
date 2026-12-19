@@ -1,5 +1,5 @@
 import React, { useEffect, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 
 import Aos from 'aos';
 
@@ -11,6 +11,9 @@ import GeminiAssistant from 'components/features/GeminiAssistant/GeminiAssistant
 import LoadingCircle from 'components/features/LoadingCircle/LoadingCircle';
 
 function App() {
+   const { pathname } = useLocation();
+   const normalizedPath = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+   const isAuthPage = normalizedPath === '/login' || normalizedPath === '/signup';
 
    useEffect( () => { Aos.init() }, [] );
    
@@ -21,7 +24,7 @@ function App() {
             <Outlet />
          </Suspense>
          <Footer />
-         <GeminiAssistant />
+         { !isAuthPage && <GeminiAssistant /> }
       </div>
    )
 }

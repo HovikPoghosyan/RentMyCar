@@ -1,5 +1,22 @@
 .navBar {
-   flex: auto;
-   justify-items: flex-end;
-   align-content: center;
+   display: flex;
+   flex: 1 1 auto;
+   min-width: 0;
+   margin-left: auto;
+   justify-content: flex-end;
+   align-items: center;
+
+   ul {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      row-gap: 6px;
+      list-style: none;
+   }
+
+   li {
+      flex: 0 0 auto;
+      white-space: nowrap;
+   }
 }
